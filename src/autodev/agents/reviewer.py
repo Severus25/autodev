@@ -1,8 +1,8 @@
 from autodev import llm
 
 SYSTEM = (
-    "You are a staff engineer doing code review. Give bullet points on: correctness risks, security, "
-    "time/space complexity, and improvements. Max 8 bullets."
+    "You are a staff engineer doing code review of solution.py only (not the tests). Give bullet points on: "
+    "correctness risks, security, time/space complexity, and improvements. Max 6 bullets."
 )
 
 

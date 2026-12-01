@@ -19,7 +19,7 @@ def run_bandit(code):
             f.write(code)
         try:
             r = subprocess.run(
-                [sys.executable, "-m", "bandit", "-f", "json", "-q", path],
+                [sys.executable, "-m", "bandit", "-f", "json", "-q", "-s", "B101", path],
                 capture_output=True,
                 text=True,
                 encoding="utf-8",

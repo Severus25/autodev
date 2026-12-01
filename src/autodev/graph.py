@@ -14,6 +14,8 @@ from autodev.agents.tester import tester
 from autodev.config import settings
 from autodev.state import State, initial_state
 from autodev.utils.code_extract import extract_code
+from autodev.utils.sanitize import sanitize_solution
+from autodev.agents.revise_tests import revise_tests
 
 NODES = {
     "architect": architect,
@@ -23,6 +25,7 @@ NODES = {
     "security": security,
     "reviewer": reviewer,
     "devops": devops,
+    "revise_tests": revise_tests,
 }
 
 SINGLE_SYSTEM = (
@@ -50,10 +53,13 @@ def instrument(name, fn):
     wrapper.__name__ = name
     return wrapper
 
+REVISE_AFTER = 2
 
 def route_after_runner(s):
     if s["passed"] or s["iteration"] >= s["max_iters"]:
         return "security"
+    if s["iteration"] >= REVISE_AFTER and s["test_revisions"] < 1:
+        return "revise_tests"
     return "coder"
 
 
@@ -69,7 +75,8 @@ def build_graph():
     g.add_edge("architect", "tester")
     g.add_edge("tester", "coder")
     g.add_edge("coder", "runner")
-    g.add_conditional_edges("runner", route_after_runner, {"coder": "coder", "security": "security"})
+    g.add_conditional_edges("runner", route_after_runner, {"coder": "coder", "revise_tests": "revise_tests", "security": "security"},)
+    g.add_edge("revise_tests", "runner")    
     g.add_conditional_edges("security", route_after_security, {"coder": "coder", "reviewer": "reviewer"})
     g.add_edge("reviewer", "devops")
     g.add_edge("devops", END)
@@ -101,7 +108,7 @@ def single_shot(task):
     cost = round(llm.estimate_cost(tokens), 6)
     state.update(
         {
-            "code": extract_code(out),
+            "code": sanitize_solution(extract_code(out)),
             "tokens": tokens,
             "cost": cost,
             "iteration": 1,

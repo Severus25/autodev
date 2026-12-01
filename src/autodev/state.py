@@ -13,6 +13,7 @@ class State(TypedDict):
     security_report: str
     security_feedback: str
     security_loops: int
+    test_revisions: int
     review: str
     dockerfile: str
     ci: str
@@ -35,6 +36,7 @@ def initial_state(task, max_iters):
         "security_report": "",
         "security_feedback": "",
         "security_loops": 0,
+        "test_revisions": 0,
         "review": "",
         "dockerfile": "",
         "ci": "",

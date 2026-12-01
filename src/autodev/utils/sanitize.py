@@ -1,4 +1,11 @@
 import ast
+import re
+
+FENCE_BLOCK = re.compile(r"```[a-zA-Z0-9_+-]*\n(.*?)```", re.DOTALL)
+IMPL_SECTION = re.compile(
+    r"^#{1,6}[ \t]*\**[ \t]*Implementation[^\n]*\n.*?(?=^#{1,6}[ \t]|\Z)",
+    re.DOTALL | re.MULTILINE,
+)
 
 
 def _is_test_def(node):
@@ -20,6 +27,17 @@ def _imports_solution(tree):
     return False
 
 
+def _imports_module(tree, name):
+    for node in tree.body:
+        if isinstance(node, ast.Import) and any(a.name == name for a in node.names):
+            return True
+    return False
+
+
+def _uses_name(tree, name):
+    return any(isinstance(n, ast.Name) and n.id == name for n in ast.walk(tree))
+
+
 def _is_main_guard(node):
     return (
         isinstance(node, ast.If)
@@ -34,15 +52,19 @@ def sanitize_tests(code):
         tree = ast.parse(code)
     except SyntaxError:
         return code
-    if _imports_solution(tree):
-        return code
-    body = [
-        n
-        for n in tree.body
-        if not (isinstance(n, (ast.FunctionDef, ast.ClassDef)) and not _is_test_def(n))
-    ]
-    tree.body = [ast.parse("from solution import *").body[0], *body]
-    return ast.unparse(tree)
+    changed = False
+    if not _imports_solution(tree):
+        body = [
+            n
+            for n in tree.body
+            if not (isinstance(n, (ast.FunctionDef, ast.ClassDef)) and not _is_test_def(n))
+        ]
+        tree.body = [ast.parse("from solution import *").body[0], *body]
+        changed = True
+    if _uses_name(tree, "pytest") and not _imports_module(tree, "pytest"):
+        tree.body.insert(0, ast.parse("import pytest").body[0])
+        changed = True
+    return ast.unparse(tree) if changed else code
 
 
 def sanitize_solution(code):
@@ -63,3 +85,24 @@ def sanitize_solution(code):
         return code
     tree.body = keep
     return ast.unparse(tree)
+
+
+def _has_impl(code):
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return False
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for stmt in node.body:
+                if isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Constant):
+                    continue
+                if isinstance(stmt, ast.Pass):
+                    continue
+                return True
+    return False
+
+
+def strip_implementation(spec):
+    spec = FENCE_BLOCK.sub(lambda m: "" if _has_impl(m.group(1)) else m.group(0), spec)
+    return IMPL_SECTION.sub("", spec)

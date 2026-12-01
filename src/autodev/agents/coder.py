@@ -1,9 +1,12 @@
 from autodev import llm
+from autodev.agents.revise_tests import failing_lines
 from autodev.utils.code_extract import extract_code
+from autodev.utils.sanitize import sanitize_solution
 
 SYSTEM = (
-    "You are a senior Python engineer. Write solution.py (standard library only) so that all given tests pass. "
-    "Output exactly one python code block with the full module."
+    "You are a senior Python engineer. Write solution.py (standard library only) so that all given tests "
+    "pass. Output exactly one python code block containing only the module: no tests, no assert statements, "
+    "no example usage, no `if __name__ == '__main__'` block."
 )
 
 
@@ -16,10 +19,16 @@ def coder(s):
                 f"\nSecurity findings to fix (all tests must still pass):\n{s['security_feedback']}\n"
             )
         else:
-            prompt += f"\nTest failure output:\n{s['output']}\n\nFix the code so all tests pass."
+            prompt += (
+                f"\nFailing assertion details:\n{failing_lines(s['output'])}\n\n"
+                f"Full test output:\n{s['output']}\n\n"
+                "The tests are the specification. Compare the actual value (left of ==) with the expected "
+                "value (right of ==) and change the logic so the assertion passes. Do not resubmit the "
+                "same code."
+            )
     out, t = llm.ask(SYSTEM, prompt, agent="coder")
     return {
-        "code": extract_code(out),
+        "code": sanitize_solution(extract_code(out)),
         "security_feedback": "",
         "tokens": s["tokens"] + t,
         "log": s["log"] + [f"coder: attempt {s['iteration'] + 1}"],
