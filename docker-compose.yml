@@ -1,0 +1,22 @@
+services:
+  api:
+    build: .
+    env_file: .env
+    environment:
+      SANDBOX: subprocess
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./output:/app/output
+      - ./data:/app/data
+  ui:
+    build: .
+    env_file: .env
+    environment:
+      SANDBOX: subprocess
+    command: ["streamlit", "run", "ui/app.py", "--server.port=8501", "--server.address=0.0.0.0", "--server.headless=true"]
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./output:/app/output
+      - ./data:/app/data
