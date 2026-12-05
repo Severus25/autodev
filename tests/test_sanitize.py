@@ -1,5 +1,6 @@
 from autodev.utils.sanitize import sanitize_solution, sanitize_tests, strip_implementation
 
+
 def test_tests_with_embedded_impl_get_import():
     code = "def slugify(t):\n    return t\n\n\ndef test_a():\n    assert slugify('a') == 'a'\n"
     out = sanitize_tests(code)

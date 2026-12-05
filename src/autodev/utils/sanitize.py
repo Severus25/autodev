@@ -8,6 +8,32 @@ IMPL_SECTION = re.compile(
 )
 
 
+def is_valid_python(code):
+    try:
+        ast.parse(code)
+    except (SyntaxError, ValueError):
+        return False
+    return True
+
+
+def trim_to_valid(code, max_trim=30):
+    if is_valid_python(code):
+        return code
+    lines = code.splitlines()
+    for _ in range(max_trim):
+        text = "\n".join(lines).rstrip()
+        try:
+            ast.parse(text)
+            return text
+        except (SyntaxError, ValueError) as exc:
+            line = getattr(exc, "lineno", None) or len(lines)
+            cut = min(line - 1, len(lines) - 1)
+            if cut <= 0:
+                return None
+            lines = lines[:cut]
+    return None
+
+
 def _is_test_def(node):
     if isinstance(node, ast.FunctionDef):
         if node.name.startswith("test"):
@@ -48,10 +74,11 @@ def _is_main_guard(node):
 
 
 def sanitize_tests(code):
-    try:
-        tree = ast.parse(code)
-    except SyntaxError:
+    trimmed = trim_to_valid(code)
+    if trimmed is None:
         return code
+    code = trimmed
+    tree = ast.parse(code)
     changed = False
     if not _imports_solution(tree):
         body = [
@@ -68,10 +95,10 @@ def sanitize_tests(code):
 
 
 def sanitize_solution(code):
-    try:
-        tree = ast.parse(code)
-    except SyntaxError:
+    trimmed = trim_to_valid(code)
+    if trimmed is None:
         return code
+    tree = ast.parse(trimmed)
     keep = []
     for node in tree.body:
         if isinstance(node, ast.FunctionDef) and node.name.startswith("test"):
@@ -82,7 +109,7 @@ def sanitize_solution(code):
             continue
         keep.append(node)
     if not keep:
-        return code
+        return trimmed
     tree.body = keep
     return ast.unparse(tree)
 

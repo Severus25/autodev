@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoDev: tests first, then the code</title>
+<meta name="description" content="A multi-agent pipeline that writes tests first, generates code, runs it, and is measured against hidden tests. Runs fully local.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2318202B'/%3E%3Ccircle cx='11' cy='16' r='3.2' fill='%231B8A57'/%3E%3Ccircle cx='21' cy='16' r='3.2' fill='%23FFD84D'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/web/styles.css">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="#top">AutoDev</a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#top">Run</a>
+      <a href="#evidence">Evidence</a>
+      <a href="#how">How it works</a>
+      <a href="https://github.com/Severus25/autodev" rel="noopener">Source</a>
+    </nav>
+    <div id="status" class="status" role="status" data-tone=""><span class="t">Checking Ollama</span></div>
+  </div>
+</header>
+
+<main>
+  <section id="top" class="hero">
+    <div class="wrap">
+      <div>
+        <h1>Describe a function. AutoDev writes the tests first, then the code.</h1>
+        <p class="lede">Everything runs on your machine with a 3B model, so some runs fail. The benchmark below shows how often, and why.</p>
+        <p><a class="textlink" href="#evidence">See the benchmark</a></p>
+      </div>
+      <form id="composer" class="composer" autocomplete="off">
+        <label class="field-label" for="task">What should it build?</label>
+        <textarea id="task" name="task" spellcheck="false"></textarea>
+        <div id="examples" class="examples"></div>
+        <div class="actions">
+          <div class="attempts-ctl">
+            <label for="iters">Maximum attempts</label>
+            <select id="iters"></select>
+          </div>
+          <button id="run-btn" class="btn" type="submit">Run pipeline</button>
+        </div>
+        <p id="hint" class="hint" role="alert"></p>
+      </form>
+    </div>
+  </section>
+
+  <section id="stage" class="stage" aria-label="Run">
+    <div class="wrap">
+      <div id="stage-head" class="stage-head" data-tone="">
+        <h2 id="stage-title">What happens when you run it</h2>
+        <p id="task-line" class="task-line"></p>
+        <p id="attempts" class="attempts"></p>
+        <p id="stats" class="stats"></p>
+        <p id="note" class="note"></p>
+      </div>
+      <div class="stage-grid">
+        <ol id="log" class="log" aria-live="polite"></ol>
+        <div class="work">
+          <div id="tabs" class="tabs" role="tablist" aria-label="Generated files"></div>
+          <div id="pane" class="pane" role="tabpanel"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="evidence" class="band">
+    <div class="wrap">
+      <h2>What the benchmark found</h2>
+      <p id="ev-lede" class="lede"></p>
+      <div id="evidence-body">
+        <div id="py-rows" class="py-rows"></div>
+        <p id="legend" class="legend"></p>
+        <div id="ev-findings" class="findings"></div>
+        <h3 class="sub">Task by task</h3>
+        <div id="ev-tasks" class="table-wrap"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how" class="how">
+    <div class="wrap">
+      <h2>How it works</h2>
+      <div class="how-grid">
+        <dl class="agents">
+          <dt>Architect</dt>
+          <dd>Writes the spec: signatures, rules, edge cases and examples, with no implementation.</dd>
+          <dt>Tester</dt>
+          <dd>Writes pytest tests from the spec before any code exists.</dd>
+          <dt>Coder</dt>
+          <dd>Implements the module. On a retry it sees the failing assertion.</dd>
+          <dt>Runner</dt>
+          <dd>Runs the tests in an isolated process, or in a locked-down container.</dd>
+          <dt>Test review</dt>
+          <dd>After two failures, checks whether the test or the code is wrong. Runs once.</dd>
+          <dt>Security</dt>
+          <dd>Scans the code with Bandit and sends serious findings back to the Coder once.</dd>
+          <dt>Reviewer and DevOps</dt>
+          <dd>Write a short code review, a Dockerfile and a CI workflow.</dd>
+        </dl>
+        <div class="decisions">
+          <h3>Tests come first</h3>
+          <p>The Tester sees only the spec, never the code, so the tests cannot be fitted to the implementation.</p>
+          <h3>The benchmark is hidden</h3>
+          <p>No agent ever sees the benchmark tests. That is how the results separate passing its own tests from being correct.</p>
+          <h3>Every loop has a limit</h3>
+          <p>Retries, test reviews and security fixes are all capped, so a run always ends. Checks on the code's structure fix mistakes that a 3B model keeps making.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Built by Abhijai Rajawat. Runs locally with no account and no API key. <a href="https://github.com/Severus25/autodev" rel="noopener">Read the source on GitHub</a>.</p>
+  </div>
+</footer>
+
+<script src="/web/lib.js"></script>
+<script src="/web/app.js"></script>
+</body>
+</html>

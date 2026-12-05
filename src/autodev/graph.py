@@ -8,6 +8,7 @@ from autodev.agents.architect import architect
 from autodev.agents.coder import coder
 from autodev.agents.devops import devops
 from autodev.agents.reviewer import reviewer
+from autodev.agents.revise_tests import revise_tests
 from autodev.agents.runner import runner
 from autodev.agents.security import security
 from autodev.agents.tester import tester
@@ -15,7 +16,6 @@ from autodev.config import settings
 from autodev.state import State, initial_state
 from autodev.utils.code_extract import extract_code
 from autodev.utils.sanitize import sanitize_solution
-from autodev.agents.revise_tests import revise_tests
 
 NODES = {
     "architect": architect,

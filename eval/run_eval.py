@@ -7,6 +7,7 @@ from pathlib import Path
 from autodev import graph
 from autodev.config import settings
 from autodev.sandbox import get_runner
+from autodev.utils.sanitize import is_valid_python
 from eval.tasks import TASKS
 
 RESULTS = Path(__file__).resolve().parent / "results"
@@ -37,6 +38,7 @@ def run_one(mode, item, runner):
         "cost": state.get("cost", 0.0),
         "seconds": round(time.time() - t0, 1),
         "error": error,
+        "tests_valid": is_valid_python(state.get("tests", "")),
     }
 
 

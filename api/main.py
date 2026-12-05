@@ -1,20 +1,43 @@
 import asyncio
 import json
 import threading
+import urllib.request
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import Response, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 
 from api.schemas import RunCreated, RunRequest
 from autodev import service, storage
 from autodev.config import settings
+from autodev.viz import next_node
 
-app = FastAPI(title="AutoDev API")
+ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "web"
+RESULTS = ROOT / "eval" / "results"
+
+PAYLOAD = {
+    "architect": ["spec"],
+    "tester": ["tests"],
+    "revise_tests": ["tests"],
+    "coder": ["code"],
+    "runner": ["output"],
+    "security": ["security_report"],
+    "reviewer": ["review"],
+    "devops": ["dockerfile", "ci"],
+}
+
+app = FastAPI(title="AutoDev")
 EVENTS = {}
 
 
 def _worker(run_id, task, max_iters):
     def on_event(event, state):
+        if event["type"] == "node":
+            node = event["node"]
+            event["data"] = {key: state.get(key, "") for key in PAYLOAD.get(node, [])}
+            event["next"] = next_node(node, state)
         EVENTS[run_id].append(event)
 
     try:
@@ -23,9 +46,41 @@ def _worker(run_id, task, max_iters):
         pass
 
 
+@app.get("/", include_in_schema=False)
+def index():
+    return FileResponse(WEB / "index.html")
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "model": settings.model, "sandbox": settings.sandbox}
+
+
+@app.get("/api/status")
+def status():
+    info = {"model": settings.model, "sandbox": settings.sandbox, "max_iters": settings.max_iters}
+    try:
+        with urllib.request.urlopen(settings.ollama_url + "/api/tags", timeout=2) as resp:
+            tags = json.loads(resp.read().decode("utf-8"))
+    except (OSError, ValueError):
+        return {**info, "ollama": "offline"}
+    names = [m.get("name", "") for m in tags.get("models", [])]
+    ready = settings.model in names or f"{settings.model}:latest" in names
+    return {**info, "ollama": "ok" if ready else "missing"}
+
+
+@app.get("/api/benchmark")
+def benchmark():
+    latest = {}
+    if RESULTS.exists():
+        for path in sorted(RESULTS.glob("*.json"), key=lambda p: p.stat().st_mtime):
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if "mode" in data:
+                latest[data["mode"]] = data
+    return latest
 
 
 @app.post("/runs", response_model=RunCreated, status_code=202)
@@ -79,3 +134,7 @@ def get_zip(run_id: str):
         media_type="application/zip",
         headers={"Content-Disposition": f'attachment; filename="autodev_{run_id}.zip"'},
     )
+
+
+if WEB.exists():
+    app.mount("/web", StaticFiles(directory=WEB), name="web")
